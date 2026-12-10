@@ -4,6 +4,7 @@ import type {
   CatalogModel,
   CliCheck,
   ClientsResponse,
+  ConfigureResult,
   GroupSuggestion,
   ModelGroup,
   DoctorResponse,
@@ -170,4 +171,13 @@ export const api = {
     request<Settings>('/api/settings', { method: 'PATCH', body: json(body) }),
   catalog: () => request<CatalogModel[]>('/api/catalog'),
   clients: () => request<ClientsResponse>('/api/clients'),
+  configureTool: (tool: string, project?: string) =>
+    request<ConfigureResult>(`/api/configure/${tool}`, {
+      method: 'POST',
+      body: json(project ? { project } : {}),
+    }),
+  rollbackTool: (tool: string, project?: string) =>
+    request<ConfigureResult>(`/api/configure/${tool}${project ? `?project=${encodeURIComponent(project)}` : ''}`, {
+      method: 'DELETE',
+    }),
 }

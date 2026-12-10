@@ -236,9 +236,10 @@ a quota or rate limit moves to the next entry and rests the first, exactly like 
   automatically; approve only what is truly the same model.
 
 ## 5c. The Clients page
-The dashboard's **Clients** page prints one pastable setting per tool, with the real proxy
-token filled in and the same honest limitations list as `aiswap clients`. The API never
-returns the token; only the page the gateway serves to your loopback browser carries it.
+The **Clients** page prints one pastable setting per tool (token filled in) and, for opencode,
+Continue and Claude Code, sets the tool up itself: **set up** rewrites that tool's own config
+after taking a backup, **restore original** puts its previous config back. Claude Code needs the
+project folder. Custom groups: `aiswap groups set`.
 
 ## 6. Run it
 
