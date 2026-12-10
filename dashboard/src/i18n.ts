@@ -39,6 +39,7 @@ export const en = {
   'clients.result': 'result',
   'clients.manual_title': 'Manual only',
   'clients.restore_all': 'restore everything',
+  'clients.routed_only': 'While a tool points here, features that need the provider own account channel stay off (Claude Code /remote-control and cloud review). Restore first to use them.',
   'nav.settings': 'Settings',
 
   'common.loading': 'loading…',
@@ -349,6 +350,7 @@ export const ar: Record<MsgKey, string> = {
   'clients.result': 'النتيجة',
   'clients.manual_title': 'يدوي فقط',
   'clients.restore_all': 'استعادة كل شيء',
+  'clients.routed_only': 'ما دامت الأداة موجهة إلى هنا، تتعطل الميزات التي تحتاج قناة حساب المزوّد نفسه (مثل /remote-control ومراجعة السحابة في Claude Code). استعد الإعداد الأصلي أولًا.',
   'nav.settings': 'الإعدادات',
 
   'common.loading': 'جارٍ التحميل…',
