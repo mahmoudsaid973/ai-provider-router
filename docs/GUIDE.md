@@ -241,6 +241,15 @@ Continue and Claude Code, sets the tool up itself: **set up** rewrites that tool
 after taking a backup, **restore original** puts its previous config back. Claude Code needs the
 project folder. Custom groups: `aiswap groups set`.
 
+## 5d. What stops working while a tool points here
+Claude Code features that use Anthropic's own account channel are unavailable in a routed
+session: **/remote-control** (drives the session from claude.ai), ultra/cloud review, and
+anything else that needs Anthropic's feature-flag service or your claude.ai subscription auth.
+The CLI reports "/remote-control isn't available in this environment" because its base URL and
+token now point at the router. Restore the project (Clients -> restore original, or
+`aiswap configure claude-code --project <folder> --rollback`) to use them; run the routed
+session in projects that do not need them.
+
 ## 6. Run it
 
 ```powershell

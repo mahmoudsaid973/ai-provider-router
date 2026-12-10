@@ -71,7 +71,10 @@ export function Clients() {
       <PageHeader title={t('clients.title')} subtitle={t('clients.subtitle')} />
 
       <Card title={t('clients.auto_title')} className="mb-4">
-        <p className="mb-3 text-[12px] text-muted">{t('clients.auto_note')}</p>
+        <p className="mb-2 text-[12px] text-muted">{t('clients.auto_note')}</p>
+        <p data-testid="routed-only" className="mb-3 border border-amber/30 bg-amber/5 px-2 py-1 text-[12px] text-amber">
+          {t('clients.routed_only')}
+        </p>
         <div className="grid gap-3 md:grid-cols-2">
           {automatic.map((tool) => (
             <div key={tool} data-testid={`auto-${tool}`} className="border border-edge bg-panel2 p-3">
