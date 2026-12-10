@@ -27,7 +27,7 @@
     "msw": "^2",
     "tailwindcss": "^4",
     "typescript": "^5",
-    "vite": "^7",
+    "vite": "^8",
     "vitest": "^5"
   },
   "msw": {
