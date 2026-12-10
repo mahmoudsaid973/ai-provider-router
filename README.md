@@ -131,4 +131,6 @@ CI. Security: semgrep, bandit, trivy, pip/npm audit, trufflehog and CodeQL on ev
 
 ## License
 
-MIT.
+Proprietary, copyright saidtech-forge. You may run the unmodified software for personal,
+non-commercial use; modification, redistribution and commercial use need written permission.
+See [LICENSE](LICENSE).
