@@ -29,6 +29,7 @@ declare global {
     __verifyCalls?: string[]
     __deletedAccounts?: string[]
     __groupsPuts?: unknown[]
+    __configureCalls?: { method: string; tool: string; body: unknown }[]
   }
 }
 
@@ -283,6 +284,17 @@ export const handlers = [
   http.get('*/api/catalog', () => ok(catalog)),
 
   http.get('*/api/clients', () => ok(clients)),
+
+  http.post('*/api/configure/:tool', async ({ params, request }) => {
+    const body = await request.json()
+    ;(window.__configureCalls ??= []).push({ method: 'POST', tool: String(params.tool), body })
+    return ok({ ok: true, detail: `${params.tool}: configured ${JSON.stringify(body)}`.trim() })
+  }),
+
+  http.delete('*/api/configure/:tool', ({ params }) => {
+    ;(window.__configureCalls ??= []).push({ method: 'DELETE', tool: String(params.tool), body: null })
+    return ok({ ok: true, detail: `${params.tool}: restored` })
+  }),
 
   http.get("*/api/groups", () => ok(groups)),
 

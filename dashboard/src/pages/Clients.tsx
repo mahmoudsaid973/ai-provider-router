@@ -1,7 +1,7 @@
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { api, getToken } from '../api'
-import { btn, Card, ErrorBox, Loading, PageHeader } from '../components/ui'
+import { btn, btnDanger, Card, ErrorBox, Loading, PageHeader } from '../components/ui'
 import { useT } from '../i18n'
 
 /** The real proxy token makes the snippet pastable as it is; without one the placeholder stays. */
@@ -38,15 +38,107 @@ function CopyButton({ tool, text }: { tool: string; text: string }) {
 
 export function Clients() {
   const t = useT()
+  const qc = useQueryClient()
   const q = useQuery({ queryKey: ['clients'], queryFn: api.clients })
+  const [project, setProject] = useState('')
+  const [result, setResult] = useState<{ tool: string; ok: boolean; detail: string } | null>(null)
+
+  const apply = useMutation({
+    mutationFn: ({ tool, folder }: { tool: string; folder?: string }) => api.configureTool(tool, folder),
+    onSuccess: (res, input) => {
+      setResult({ tool: input.tool, ok: res.ok, detail: res.detail })
+      void qc.invalidateQueries({ queryKey: ['clients'] })
+    },
+    onError: (error, input) => setResult({ tool: input.tool, ok: false, detail: String(error) }),
+  })
+  const restore = useMutation({
+    mutationFn: ({ tool, folder }: { tool: string; folder?: string }) => api.rollbackTool(tool, folder),
+    onSuccess: (res, input) => {
+      setResult({ tool: input.tool, ok: res.ok, detail: res.detail })
+      void qc.invalidateQueries({ queryKey: ['clients'] })
+    },
+    onError: (error, input) => setResult({ tool: input.tool, ok: false, detail: String(error) }),
+  })
 
   if (q.isLoading) return <Loading />
   if (q.isError) return <ErrorBox message={String(q.error)} onRetry={() => q.refetch()} />
   const data = q.data ?? { snippets: [], limitations: [] }
+  const automatic = data.automatic ?? ['opencode', 'continue', 'claude-code']
+  const busy = apply.isPending || restore.isPending
 
   return (
     <div>
       <PageHeader title={t('clients.title')} subtitle={t('clients.subtitle')} />
+
+      <Card title={t('clients.auto_title')} className="mb-4">
+        <p className="mb-3 text-[12px] text-muted">{t('clients.auto_note')}</p>
+        <div className="grid gap-3 md:grid-cols-2">
+          {automatic.map((tool) => (
+            <div key={tool} data-testid={`auto-${tool}`} className="border border-edge bg-panel2 p-3">
+              <div className="font-semibold text-fg">{tool}</div>
+              {tool === 'claude-code' && (
+                <input
+                  className="mt-2 w-full border border-edge bg-bg px-2 py-1 text-[12px] text-fg"
+                  placeholder={t('clients.project')}
+                  data-testid="project-claude-code"
+                  value={project}
+                  onChange={(event) => setProject(event.target.value)}
+                />
+              )}
+              <div className="mt-2 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  className={btn}
+                  data-testid={`apply-${tool}`}
+                  disabled={busy || (tool === 'claude-code' && !project.trim())}
+                  onClick={() => apply.mutate({ tool, folder: tool === 'claude-code' ? project.trim() : undefined })}
+                >
+                  {apply.isPending ? t('clients.applying') : t('clients.apply')}
+                </button>
+                <button
+                  type="button"
+                  className={btnDanger}
+                  data-testid={`restore-${tool}`}
+                  disabled={busy || (tool === 'claude-code' && !project.trim())}
+                  onClick={() => restore.mutate({ tool, folder: tool === 'claude-code' ? project.trim() : undefined })}
+                >
+                  {restore.isPending ? t('clients.restoring') : t('clients.restore')}
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="mt-3 flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            className={btn}
+            data-testid="apply-all"
+            disabled={busy}
+            onClick={() => apply.mutate({ tool: 'all' })}
+          >
+            {t('clients.apply')} all
+          </button>
+          <button
+            type="button"
+            className={btnDanger}
+            data-testid="restore-all"
+            disabled={busy}
+            onClick={() => restore.mutate({ tool: 'all' })}
+          >
+            {t('clients.restore_all')}
+          </button>
+        </div>
+        {result && (
+          <p
+            data-testid="configure-result"
+            className={`mt-3 text-[12px] ${result.ok ? 'text-green' : 'text-red'}`}
+            role={result.ok ? 'status' : 'alert'}
+          >
+            {result.tool} · {t('clients.result')}: {result.detail}
+          </p>
+        )}
+      </Card>
+
       <div className="space-y-4">
         {data.snippets.map((snippet) => {
           const text = withToken(snippet.config)

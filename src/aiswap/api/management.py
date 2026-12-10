@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, Depends, Request
@@ -1016,7 +1017,98 @@ CLIENT_LIMITATIONS = [
 
 @router.get("/clients")
 async def clients() -> dict[str, Any]:
-    return {"snippets": CLIENT_SNIPPETS, "limitations": CLIENT_LIMITATIONS}
+    return {
+        "snippets": CLIENT_SNIPPETS,
+        "limitations": CLIENT_LIMITATIONS,
+        "automatic": ["opencode", "continue", "claude-code"],
+        "manual": ["vscode"],
+    }
+
+
+class ConfigureIn(BaseModel):
+    project: str | None = None  # Claude Code is configured per project folder
+    small_model: str = "auto"
+
+
+AUTO_TOOLS = {"opencode", "continue", "claude-code", "all"}
+
+
+async def _configure_inputs(session: Any) -> tuple[list[str], Any]:
+    from aiswap import configure as configure_mod  # noqa: PLC0415
+    from aiswap import sidemodel  # noqa: PLC0415
+    from aiswap.config import Settings  # noqa: PLC0415
+
+    models = [model_id for model_id, _display in await catalog.routable_models(session)]
+    main = configure_mod.opencode_main_model()
+    side = await sidemodel.pick(session, (await Settings.load(session)).small_model, main)
+    return models, side
+
+
+@router.post("/configure/{tool}", response_model=None)
+async def configure_tool(request: Request, tool: str, body: ConfigureIn) -> dict[str, Any] | JSONResponse:
+    """Write a tool's config for the gateway (a backup is taken first); Claude Code takes a project folder."""
+    import asyncio  # noqa: PLC0415
+
+    from aiswap import configure as configure_mod  # noqa: PLC0415
+
+    if tool not in AUTO_TOOLS:
+        return JSONResponse({"detail": f"not an automatic tool: {tool}"}, status_code=422)
+    if tool == "claude-code" and not body.project:
+        return JSONResponse({"detail": "Claude Code needs the project folder to configure"}, status_code=422)
+    state = _state(request)
+    async with state.session_factory() as session:
+        models, side = await _configure_inputs(session)
+    def run() -> str:
+        if tool == "all":
+            results = [
+                configure_mod.HANDLERS[name](models, side)
+                for name in configure_mod.SAFE_ALL
+            ]
+            results.append(configure_mod.configure_vscode(models, side))
+            return " | ".join(results)
+        if tool == "claude-code":
+            folder = Path(body.project or "").expanduser()
+            return configure_mod.configure_claude_code(models, folder, None, side)
+        handler = configure_mod.HANDLERS[tool]
+        return handler(models, side)
+
+    try:
+        detail = await asyncio.to_thread(run)
+    except Exception as exc:  # noqa: BLE001 - a file the gateway cannot write is reported, not fatal
+        return JSONResponse({"detail": f"{type(exc).__name__}: {exc}"}, status_code=500)
+    async with state.session_factory() as session:
+        await audit(session, "dashboard", "configure.apply", f"tool:{tool}", body.project or "")
+        await session.commit()
+    return {"ok": True, "detail": detail}
+
+
+@router.delete("/configure/{tool}", response_model=None)
+async def configure_rollback(request: Request, tool: str, project: str | None = None) -> dict[str, Any] | JSONResponse:
+    """Put a tool's own config back the way it was (from the backup the apply step took)."""
+    import asyncio  # noqa: PLC0415
+
+    from aiswap import configure as configure_mod  # noqa: PLC0415
+
+    if tool not in AUTO_TOOLS:
+        return JSONResponse({"detail": f"not an automatic tool: {tool}"}, status_code=422)
+    if tool == "claude-code" and not project:
+        return JSONResponse({"detail": "Claude Code needs the project folder to restore"}, status_code=422)
+    state = _state(request)
+    def run() -> str:
+        if tool == "all":
+            return " | ".join(configure_mod.ROLLBACKS[name]() for name in configure_mod.SAFE_ALL)
+        if tool == "claude-code":
+            return configure_mod.rollback_claude_code(Path(project or "").expanduser())
+        return configure_mod.ROLLBACKS[tool]()
+
+    try:
+        detail = await asyncio.to_thread(run)
+    except Exception as exc:  # noqa: BLE001
+        return JSONResponse({"detail": f"{type(exc).__name__}: {exc}"}, status_code=500)
+    async with state.session_factory() as session:
+        await audit(session, "dashboard", "configure.rollback", f"tool:{tool}", project or "")
+        await session.commit()
+    return {"ok": True, "detail": detail}
 
 
 @router.post("/export")

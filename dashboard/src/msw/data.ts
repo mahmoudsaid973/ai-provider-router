@@ -341,6 +341,8 @@ export const caps: Record<string, { kind: string; limit_value: number; on_breach
 }
 
 export const clients = {
+  automatic: ['opencode', 'continue', 'claude-code'],
+  manual: ['vscode'],
   snippets: [
     { tool: 'opencode', config: '{ "model": "openai/gpt-5.2", "baseURL": "http://127.0.0.1:8787/v1" }' },
     { tool: 'claude-code', config: 'ANTHROPIC_BASE_URL=http://127.0.0.1:8787 ANTHROPIC_API_KEY=<proxy token>' },

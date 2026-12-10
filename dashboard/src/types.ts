@@ -237,4 +237,11 @@ export interface GroupSuggestion {
 export interface ClientsResponse {
   snippets: { tool: string; config: string }[]
   limitations: { app: string; status: string; note: string }[]
+  automatic?: string[]
+  manual?: string[]
+}
+
+export interface ConfigureResult {
+  ok: boolean
+  detail: string
 }
